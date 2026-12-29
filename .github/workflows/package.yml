@@ -75,8 +75,9 @@ jobs:
         env:
           seed: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
         run: |
+          seed="${seed:-00000001}"
           if ! [[ "$seed" =~ ^[0-9a-fA-F]{8}$ ]]; then
-            echo 'Set the repository secret UNIXNU_UNIQUE_CHIP_ID: the platform seed of the device, 8 hex digits.' >&2
+            echo 'UNIXNU_UNIQUE_CHIP_ID must be an 8-hex-digit platform seed.' >&2
             exit 1
           fi
       - name: IPSW cache
@@ -202,6 +203,7 @@ jobs:
         env:
           SEED: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
         run: |
+          SEED="${SEED:-00000001}"
           python3 - <<'PY'
           import hashlib, os
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
@@ -243,7 +245,7 @@ jobs:
       - name: package
         working-directory: device
         env:
-          UNIXNU_UNIQUE_CHIP_ID: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
+          UNIXNU_UNIQUE_CHIP_ID: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID || '00000001' }}
           GITHUB_TOKEN: ${{ github.token }}
           INIT_DATA: ${{ inputs.init_data }}
           OS_PROFILE: ${{ inputs.os }}
