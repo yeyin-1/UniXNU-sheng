@@ -189,12 +189,16 @@ case "$RAM_RAW" in
     RAM_LABEL="16gb"
     RAM_TARGETS=(16)
     ;;
+  24|24gb|24GB)
+    RAM_LABEL="24gb"
+    RAM_TARGETS=(24)
+    ;;
   all|ALL)
     RAM_LABEL="all"
-    RAM_TARGETS=(8 12 16)
+    RAM_TARGETS=(8 12 16 24)
     ;;
   *)
-    echo "error: unsupported --ram '${RAM_RAW}' (expected 8gb, 12gb, 16gb, or all)" >&2
+    echo "error: unsupported --ram '${RAM_RAW}' (expected 8gb, 12gb, 16gb, 24gb, or all)" >&2
     exit 2
     ;;
 esac
