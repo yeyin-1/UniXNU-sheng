@@ -21,9 +21,9 @@ on:
         options: ["16k", "4k"]
         default: "16k"
       ram:
-        description: "UEFI RAM memory-map target (all builds boot-8gb.img, boot-12gb.img and boot-16gb.img)"
+        description: "UEFI RAM memory-map target (all builds boot-8gb/12gb/16gb/24gb.img)"
         type: choice
-        options: ["all", "8gb", "12gb", "16gb"]
+        options: ["all", "8gb", "12gb", "16gb", "24gb"]
         default: "all"
       unixnu_ref:
         description: "UniXNU core ref (empty: pinned configs/companion-pins.toml commit on tags/main, or matching branch on feature branches)"
@@ -189,6 +189,23 @@ jobs:
           ref: ${{ steps.refs.outputs.uefi_ref }}
           path: uefi-sheng
           submodules: false
+
+      - name: applying 24GiB memory-map patch
+        run: |
+          set -euo pipefail
+          FW=device/Resources/ram24/sheng-24gb-memory-map.patch
+          if [ ! -f "$FW" ]; then
+            echo "::error::24GiB firmware patch missing"
+            exit 1
+          fi
+          cd uefi-sheng
+          if git apply --check "$GITHUB_WORKSPACE/$FW"; then
+            git apply "$GITHUB_WORKSPACE/$FW"
+            echo "24GiB memory map applied"
+          else
+            echo "::error::24GiB firmware patch does not apply to the pinned uefi-sheng commit"
+            exit 1
+          fi
 
       - name: select Xcode
         run: |
