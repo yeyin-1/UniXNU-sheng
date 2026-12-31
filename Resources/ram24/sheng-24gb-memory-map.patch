@@ -1,0 +1,51 @@
+diff --git a/Platforms/Xiaomi/shengPkg/Library/MemoryMapLib/MemoryMapLib.c b/Platforms/Xiaomi/shengPkg/Library/MemoryMapLib/MemoryMapLib.c
+index df7e3b7..ed864c4 100644
+--- a/Platforms/Xiaomi/shengPkg/Library/MemoryMapLib/MemoryMapLib.c
++++ b/Platforms/Xiaomi/shengPkg/Library/MemoryMapLib/MemoryMapLib.c
+@@ -7,15 +7,22 @@
+ #include <Library/FdtLib.h>
+ #include "ShengMemoryMap.h"
+ 
+-#if defined(SHENG_12GB_MEMORY_MAP) && defined(SHENG_16GB_MEMORY_MAP)
+-#error "Select only one of SHENG_12GB_MEMORY_MAP or SHENG_16GB_MEMORY_MAP"
++#if (defined(SHENG_12GB_MEMORY_MAP) + defined(SHENG_16GB_MEMORY_MAP) + defined(SHENG_24GB_MEMORY_MAP)) > 1
++#error "Select only one of SHENG_12GB_MEMORY_MAP, SHENG_16GB_MEMORY_MAP or SHENG_24GB_MEMORY_MAP"
+ #endif
+ 
+ // Per-SKU static fallback extents and hardware SEA hole ceilings matching SharkyWoA/UEFI-sheng:
+ //   8 GiB:  bank 1 low ends at 0x8BB300000, bank 1 high 5 GiB (0x8C0000000..0xA00000000), 0xE7CB0000 Conv
+ //   12 GiB: bank 1 low ends at 0x8B9D00000, bank 1 high 9 GiB (0x8C0000000..0xB00000000), 0xE7CB0000 Reserv
+ //   16 GiB: bank 1 low ends at 0x8B8700000, bank 1 high 13 GiB (0x8C0000000..0xC00000000), 0xE7CB0000 Reserv
+-#if defined(SHENG_16GB_MEMORY_MAP)
++//   24 GiB: bank 1 low ends at 0x8B9000000, bank 1 high 21 GiB (0x8C0000000..0xE00000000), 0xE7CB0000 Reserv
++//           (24 GiB model uses this target; live FDT /memory/reg overrides the static ceiling)
++#if defined(SHENG_24GB_MEMORY_MAP)
++#define SHENG_BANK1_LOW_SIZE     0x39000000ULL
++#define SHENG_BANK1_LOW_END      0x8B9000000ULL
++#define SHENG_BANK1_HIGH_SIZE    0x540000000ULL
++#define SHENG_RESERVE_E7CB_GAP   1
++#elif defined(SHENG_16GB_MEMORY_MAP)
+ #define SHENG_BANK1_LOW_SIZE     0x38700000ULL
+ #define SHENG_BANK1_LOW_END      0x8B8700000ULL
+ #define SHENG_BANK1_HIGH_SIZE    0x340000000ULL
+diff --git a/Platforms/Xiaomi/shengPkg/sheng.dsc b/Platforms/Xiaomi/shengPkg/sheng.dsc
+index 6277121..aaeeb86 100644
+--- a/Platforms/Xiaomi/shengPkg/sheng.dsc
++++ b/Platforms/Xiaomi/shengPkg/sheng.dsc
+@@ -139,12 +139,14 @@
+   FdtLib|MdePkg/Library/BaseFdtLib/BaseFdtLib.inf
+ 
+ [BuildOptions]
+-!if $(SHENG_RAM_GB) == 16
++!if $(SHENG_RAM_GB) == 24
++  *_*_AARCH64_CC_FLAGS = -DSHENG_24GB_MEMORY_MAP=1
++!elseif $(SHENG_RAM_GB) == 16
+   *_*_AARCH64_CC_FLAGS = -DSHENG_16GB_MEMORY_MAP=1
+ !elseif $(SHENG_RAM_GB) == 12
+   *_*_AARCH64_CC_FLAGS = -DSHENG_12GB_MEMORY_MAP=1
+ !elseif $(SHENG_RAM_GB) == 8
+   *_*_AARCH64_CC_FLAGS = -DSHENG_8GB_MEMORY_MAP=1
+ !else
+-  !error SHENG_RAM_GB must be 8, 12, or 16
++  !error SHENG_RAM_GB must be 8, 12, 16, or 24
+ !endif
